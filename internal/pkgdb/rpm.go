@@ -371,11 +371,13 @@ func bdbBlobs(data []byte) [][]byte {
 		return nil
 	}
 	pages := len(data) / pageSize
+	// Each page is capped at its own length, so a bad offset can't read on
+	// into the pages after it.
 	page := func(n int) []byte {
 		if n <= 0 || n >= pages {
 			return nil
 		}
-		return data[n*pageSize : (n+1)*pageSize]
+		return data[n*pageSize : (n+1)*pageSize : (n+1)*pageSize]
 	}
 	var out [][]byte
 	for n := 1; n < pages; n++ {
@@ -402,8 +404,8 @@ func bdbBlobs(data []byte) [][]byte {
 			switch p[off] {
 			case bdbKeyData:
 				end := pageSize
-				if i > 0 && offs[i-1] > off {
-					end = offs[i-1]
+				if prev := offs[i-1]; prev > off && prev < pageSize {
+					end = prev
 				}
 				out = append(out, p[off+1:end])
 			case bdbOffPage:
