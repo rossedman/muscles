@@ -177,6 +177,13 @@ func TestRPMBerkeleyDB(t *testing.T) {
 			t.Errorf("%v: %s", bo, names(ps))
 		}
 	}
+	// A key offset past the end of its page: the value runs to the page's
+	// end, never into the next page or past the file (found by fuzzing).
+	far := bdbFile(binary.LittleEndian, inline, big)
+	binary.LittleEndian.PutUint16(far[512+bdbPageHeader+2*2:], 0xffff)
+	if ps := parseRPM(far); names(ps) != "bash 4.2.46-34.amzn2, glibc 2.26-64.amzn2" {
+		t.Errorf("key offset past the page: %s", names(ps))
+	}
 	// A broken overflow chain drops that value only.
 	data := bdbFile(binary.LittleEndian, inline, big)
 	data[4*512+25] = 0
